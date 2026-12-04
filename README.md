@@ -6,7 +6,7 @@ Apple Wallet + Google Wallet pass generation made easy.
 
 Generate `.pkpass` files, Apple Order files, and Google Wallet save links from a single, framework-agnostic TypeScript library. Optional React components render the official "Add to Wallet" badges.
 
-The server-side Dart port issues and updates coupons for both wallets. [Dart repository](https://github.com/dmvvilela/passkit-wallet-dart) · [Package on pub.dev](https://pub.dev/packages/passkit_wallet)
+The server-side Dart package `passkit_wallet` issues and updates coupons for both wallets. It also tracks shipments by updating a signed `.order` in Apple Wallet and a saved generic pass in Google Wallet. [Dart repository](https://github.com/dmvvilela/passkit-wallet-dart) · [Package on pub.dev](https://pub.dev/packages/passkit_wallet) · [Order tracking example](https://github.com/dmvvilela/passkit-wallet-dart/blob/v0.2.0/example/track_order.dart)
 
 ## Install
 
