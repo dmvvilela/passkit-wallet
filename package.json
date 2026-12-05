@@ -1,6 +1,6 @@
 {
   "name": "passkit-wallet",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Apple Wallet + Google Wallet pass generation made easy",
   "license": "MIT",
   "repository": {
@@ -52,7 +52,8 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "examples/order-tracking.mts"
   ],
   "scripts": {
     "build": "tsc",

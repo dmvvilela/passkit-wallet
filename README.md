@@ -21,6 +21,7 @@ React components are optional — if you only use the backend helpers, React is 
 The [`examples/`](./examples) directory has full, runnable examples:
 
 - **Pass & Order Creation** — [Apple Pass](./examples/apple-pass-creation.ts) · [Apple Order](./examples/apple-order-creation.ts) · [Google Wallet](./examples/google-wallet.ts)
+- **Order tracking updates** — [Run the TypeScript shipment example](#update-a-saved-order) to move one saved order from processing to shipped to delivered on both wallets.
 - **Web Service Handlers** — [Express](./examples/express.ts) · [Hono](./examples/hono.ts) · [Elysia](./examples/elysia.ts)
 - **Store Adapters** — [Drizzle ORM](./examples/store-drizzle.ts) · [In-Memory](./examples/store-in-memory.ts)
 
@@ -135,6 +136,45 @@ const objectBody = mountOfferObjectBody(gw.config.issuerId, {
 const saveUrl = gw.getSignedURL('offerObjects', 'offer_user123', 'my_offers')
 // Redirect or display saveUrl to the user
 ```
+
+### Update a saved order
+
+When a parcel ships, Apple Wallet fetches a new signed `.order` with the original order and fulfillment identifiers. Google Wallet updates the existing generic pass using its object ID. A delivered shipment completes the Apple order in this single-shipment example.
+
+Run the preview in a project with `passkit-wallet@0.2.2` installed and Node.js 22.18 or later. It prints each status and the tracking number using sample data, without issuer credentials.
+
+```sh
+cp node_modules/passkit-wallet/examples/order-tracking.mts ./order-tracking.mts
+node order-tracking.mts
+```
+
+From a repository checkout, run `npm ci`, `npm run build`, then `node examples/order-tracking.mts`. [TypeScript example source](https://github.com/dmvvilela/passkit-wallet/blob/v0.2.2/examples/order-tracking.mts)
+
+In a merchant backend, load the last Apple order and the matching Google object. Use the carrier event’s timestamp for the revision so a delayed shipping event cannot overwrite a later delivery. This example assumes the merchant serializes changes for each order.
+
+```typescript
+import { buildShipmentRevision, refreshAppleOrder } from "./order-tracking.mts"
+
+// apple and gw are the configured clients from the examples above.
+const { data: savedGoogle } = await gw.client.genericobject.get({ resourceId: googleObjectId })
+const revision = buildShipmentRevision(savedApple, savedGoogle, {
+  status: "shipped",
+  updatedAt: new Date("2026-01-29T14:00:00Z"),
+  trackingNumber: "PKG-0042",
+})
+
+const bytes = await apple.generateOrder(revision.apple, orderImageNames)
+// Your store saves the order, signed bytes and update timestamp together.
+// Its getLatestOrder handler serves these bytes when a registered phone refreshes.
+await orders.saveRevision(revision.apple, bytes)
+const tokens = await orders.pushTokensFor(revision.apple.orderIdentifier)
+await Promise.all([
+  refreshAppleOrder(apnsProvider, revision.apple.orderTypeIdentifier, tokens),
+  gw.client.genericobject.patch(revision.google),
+])
+```
+
+Keep the original Apple authentication token and use an APNs provider configured with the Order Type ID certificate. The refresh sends an empty payload. For delivery, apply a later event with `status: "delivered"` to the same order. If a provider fails, retry delivery of the latest persisted revision. [Apple order notifications](https://developer.apple.com/documentation/walletorders/register-a-device-for-update-notifications) · [Google generic pass updates](https://developers.google.com/wallet/reference/rest/v1/genericobject/patch)
 
 ### React Components
 
